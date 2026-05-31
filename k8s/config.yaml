@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: modern-erp-config
+data:
+  DB_HOST: "modern-erp-postgres"
+  DB_PORT: "5432"
+  DB_DATABASE: "modern_erp"
+  REDIS_HOST: "modern-erp-redis"
+  REDIS_PORT: "6379"
+  CORS_ORIGIN: "https://app.modernerp.com"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: modern-erp-db
+type: Opaque
+stringData:
+  host: "modern-erp-postgres"
+  username: "postgres"
+  password: "change-me-in-production"
+  database: "modern_erp"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: modern-erp-jwt
+type: Opaque
+stringData:
+  secret: "change-me-in-production-32char-minimum"

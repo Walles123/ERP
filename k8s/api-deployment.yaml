@@ -1,0 +1,118 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: modern-erp-api
+  labels:
+    app: modern-erp
+    tier: api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: modern-erp
+      tier: api
+  template:
+    metadata:
+      labels:
+        app: modern-erp
+        tier: api
+    spec:
+      containers:
+        - name: api
+          image: modern-erp/api:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 4000
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: PORT
+              value: "4000"
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: modern-erp-db
+                  key: host
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: modern-erp-db
+                  key: username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: modern-erp-db
+                  key: password
+            - name: DB_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: modern-erp-db
+                  key: database
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: modern-erp-jwt
+                  key: secret
+            - name: REDIS_HOST
+              value: "modern-erp-redis"
+            - name: REDIS_PORT
+              value: "6379"
+            - name: CORS_ORIGIN
+              value: "https://app.modernerp.com"
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "200m"
+            limits:
+              memory: "1Gi"
+              cpu: "1000m"
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 4000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 4000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: modern-erp-api
+  labels:
+    app: modern-erp
+    tier: api
+spec:
+  type: ClusterIP
+  ports:
+    - port: 4000
+      targetPort: 4000
+      name: http
+  selector:
+    app: modern-erp
+    tier: api
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: modern-erp-api
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: modern-erp-api
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
